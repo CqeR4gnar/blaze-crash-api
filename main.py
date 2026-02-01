@@ -3,33 +3,41 @@ from pyblaze.games import Crash
 
 app = FastAPI()
 
+@app.get("/health")
+def health():
+    return {"ok": True}
+
 @app.get("/crash/history")
 def crash_history():
-    client = Crash()
-    data = client.recent_history()
+    try:
+        client = Crash()
+        data = client.recent_history()
 
-    # ✅ pega a lista dentro do objeto (RecentHistoryResponse)
-    records = getattr(data, "records", None)
-    if records is None:
-        return []
+        records = getattr(data, "records", None)
+        if not records:
+            return {"ok": True, "items": [], "note": "Sem records no retorno"}
 
-    resultado = []
-    for r in records:
-        created_at = getattr(r, "created_at", None)
-        crash_point = getattr(r, "crash_point", None)
+        resultado = []
+        for r in records:
+            created_at = getattr(r, "created_at", None)
+            crash_point = getattr(r, "crash_point", None)
 
-        if created_at is None or crash_point is None:
-            continue
+            if created_at is None or crash_point is None:
+                continue
 
-        # created_at é datetime -> ISO string
-        try:
-            created_at_str = created_at.isoformat()
-        except Exception:
-            created_at_str = str(created_at)
+            # created_at datetime -> iso
+            try:
+                created_at_str = created_at.isoformat()
+            except Exception:
+                created_at_str = str(created_at)
 
-        resultado.append({
-            "created_at": created_at_str,
-            "crash": float(crash_point)
-        })
+            resultado.append({
+                "created_at": created_at_str,
+                "crash": float(crash_point)
+            })
 
-    return resultado
+        return {"ok": True, "items": resultado}
+
+    except Exception as e:
+        # em vez de 500 sem explicação, devolve o erro em JSON
+        return {"ok": False, "error": str(e)}
